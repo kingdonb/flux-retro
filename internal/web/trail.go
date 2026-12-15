@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -116,6 +117,8 @@ type trail struct {
 	wrote bool
 	// pushedBefore is the automation's last push when the change was made.
 	pushedBefore string
+	// Last automation push checked against the cached Git log.
+	checkedPush string
 	// not holds "<revision> <commit>" for revisions known not to contain a
 	// commit, so that the Git log is asked once.
 	not map[string]bool
@@ -596,7 +599,56 @@ func current(row *Workload) bool {
 	return len(ls) > 0
 }
 
-// checkWrite waits for the automation's next push. Where Git already has
+// automationWrite finds the first push for this row after our change. An
+// automation is shared and its status may already point at a later push.
+func (s *Server) automationWrite(ctx context.Context, t *trail, row *Workload, latest string) (gitops.LogEntry, bool) {
+	var match gitops.LogEntry
+	setters := map[string]bool{}
+	for _, c := range lines(row) {
+		setters[row.Namespace+":"+flux.PolicyNameFor(row.Kind, row.Name, c.Name)] = true
+	}
+	if len(setters) == 0 {
+		return match, false
+	}
+	if latest != t.checkedPush {
+		// Refresh a stale log once, sharing a fresh one across concurrent trails.
+		ref := t.src.RepoRef()
+		s.mu.Lock()
+		if cached, ok := s.logs[ref]; ok {
+			if !slices.ContainsFunc(cached.entries, func(e gitops.LogEntry) bool { return e.SHA == latest }) {
+				delete(s.logs, ref)
+			}
+		}
+		s.mu.Unlock()
+		t.checkedPush = latest
+	}
+	entries, err := s.log(ctx, t.src)
+	if err != nil {
+		return match, false
+	}
+	seen := false
+	for _, entry := range entries {
+		if entry.SHA == t.Commit || entry.SHA == t.pushedBefore {
+			break
+		}
+		if entry.SHA == latest {
+			seen = true
+		}
+		if !seen || entry.Subject != flux.AutomationSubject {
+			continue
+		}
+		history, _ := parseCommit(entry, nil)
+		for _, change := range history.Changes {
+			if setters[change.Setter] {
+				match = entry
+				break
+			}
+		}
+	}
+	return match, match.SHA != ""
+}
+
+// checkWrite waits for the automation's next matching push. Where Git already has
 // the version the policy selects there is none to wait for, and the change
 // is done.
 func (s *Server) checkWrite(ctx context.Context, t *trail, st *TrailStep, row *Workload, now time.Time) bool {
@@ -605,16 +657,22 @@ func (s *Server) checkWrite(ctx context.Context, t *trail, st *TrailStep, row *W
 		as := auto.Status
 		if as.LastPushCommit != "" && as.LastPushCommit != t.pushedBefore && as.LastPushTime != nil &&
 			!as.LastPushTime.Time.Before(t.Start.Truncate(time.Second)) {
-			st.Commit = as.LastPushCommit
-			st.end(as.LastPushTime.Time, now)
-			// What holds the first commit and nothing newer does not hold this one.
-			for _, sha := range s.held(ctx, t.src) {
-				if sha == t.Commit {
-					t.not[sha+" "+st.Commit] = true
+			if entry, ok := s.automationWrite(ctx, t, row, as.LastPushCommit); ok {
+				st.Commit = entry.SHA
+				at := entry.When
+				if entry.SHA == as.LastPushCommit {
+					at = as.LastPushTime.Time
 				}
+				st.end(at, now)
+				// What holds the first commit and nothing newer does not hold this one.
+				for _, sha := range s.held(ctx, t.src) {
+					if sha == t.Commit {
+						t.not[sha+" "+st.Commit] = true
+					}
+				}
+				t.queue = []queued{{StepFetch, st.Commit}, {StepApply, st.Commit}, {id: StepRollout}}
+				return true
 			}
-			t.queue = []queued{{StepFetch, st.Commit}, {StepApply, st.Commit}, {id: StepRollout}}
-			return true
 		}
 	}
 	if row != nil && t.done(*row) && current(row) {
