@@ -412,10 +412,14 @@ branch, in 0.4.0.
   in the values: one policy and one marker update both.
 - A release, chart or FluxInstance that has failed can be changed, and
   says that it failed.
-- Flagger: a change reads as live when the HelmRelease has upgraded, which
-  is before Flagger has promoted it. The `-primary` Deployment is a row of
-  its own that cannot be changed: Flagger made it, and Git does not
-  declare it.
+- Flagger: a change to a canary's target reads as live when it has been
+  applied (for a chart, when the HelmRelease has upgraded). That is before
+  Flagger has promoted it, and holds even when the analysis fails. The
+  `-primary` Deployment is a row of its own that cannot be changed: Flagger
+  made it, and Git does not declare it.
+- Workloads that operators make (Flagger's primary, Prometheus's
+  StatefulSets, and others) are read-only, and some changes to them read as
+  live too early: see [docs/operators.md](docs/operators.md).
 - Renovate is not seen. Where a Renovate rule and Flux's automation follow
   the same line, Flux commits first and Renovate's pull request goes stale.
   Choose one for each line.
