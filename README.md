@@ -14,6 +14,8 @@ read [Flux's documentation](https://fluxcd.io/flux/), where there is a good
 deal more than image automation.
 **[Doing it without flux-retro](docs/without-flux-retro.md)** shows the
 objects and the line, and how to remove flux-retro and keep the automation.
+**[Hearing about a new version](docs/hearing-about-updates.md)** shows the
+two more objects that send each new version to a chat or to a webhook.
 
 **Flux v1-style image automation for Flux v2.** Annotate a Deployment,
 StatefulSet, DaemonSet or CronJob, or tick a checkbox in a web UI, and the
