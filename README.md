@@ -495,6 +495,20 @@ the details, including what is cached.
 | `hack/demo`, `hack/e2e` | The demo harness and the end-to-end script |
 | `hack/ci`, `.github/workflows` | The image tag convention, the chart publisher, and the workflow that uses them |
 
+## Made possible by our contributors
+
+Contributions of any kind are welcome: a fix, a bug report, a correction to
+the docs, or word of what you saw on your own cluster. The issues labelled
+[help wanted](https://github.com/kingdonb/flux-retro/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
+are a good place to start. Thank you to everyone here:
+
+<!-- One line for each person whose work is merged. Add yourself in your pull request, or we will. -->
+<p>
+<a href="https://github.com/Tejaa11"><img src="https://github.com/Tejaa11.png?size=160" width="80" height="80" alt="@Tejaa11" title="@Tejaa11"></a>
+<a href="https://github.com/itshussainsprojects"><img src="https://github.com/itshussainsprojects.png?size=160" width="80" height="80" alt="@itshussainsprojects" title="@itshussainsprojects"></a>
+<a href="https://github.com/kingdonb"><img src="https://github.com/kingdonb.png?size=160" width="80" height="80" alt="@kingdonb" title="@kingdonb"></a>
+</p>
+
 ## Licence and governance
 
 flux-retro is licensed under the [Apache License 2.0](LICENSE), as Flux is.
