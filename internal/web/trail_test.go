@@ -225,15 +225,28 @@ func TestTrail(t *testing.T) {
 			t.Fatalf("row = %+v", w)
 		}
 
+		// The same automation first bumps a different workload.
+		other := e.remote.Push("flux-retro: update images\n\n- default:other-app: 1 -> 2", map[string]string{
+			"apps/other.yaml": "image: example:2\n",
+		})
+		auto := &autov1.ImageUpdateAutomation{
+			ObjectMeta: metav1.ObjectMeta{Namespace: "default", Name: flux.AutomationName(fluxtest.GitRepositoryKey)},
+			Status:     autov1.ImageUpdateAutomationStatus{LastPushCommit: other, LastPushTime: &metav1.Time{Time: sec(base, 9)}},
+		}
+		if err := e.c.Create(ctx, auto); err != nil {
+			t.Fatal(err)
+		}
+		if got := shape(e.trailOf("behind", sec(base, 9))); !strings.HasSuffix(got, "write…") {
+			t.Fatalf("credited another workload's push: %s", got)
+		}
+
 		// image-automation-controller writes the tag the policy selects.
-		second := e.remote.Push("flux-retro: update images", map[string]string{
+		second := e.remote.Push("flux-retro: update images\n\n- default:behind-app: 6.5.0 -> 6.7.1", map[string]string{
 			"apps/behind.yaml": strings.Replace(e.remote.File("apps/behind.yaml"), ":6.5.0", ":6.7.1", 1),
 		})
-		pushed := metav1.NewTime(sec(base, 10))
-		if err := e.c.Create(ctx, &autov1.ImageUpdateAutomation{
-			ObjectMeta: metav1.ObjectMeta{Namespace: "default", Name: flux.AutomationName(fluxtest.GitRepositoryKey)},
-			Status:     autov1.ImageUpdateAutomationStatus{LastPushCommit: second, LastPushTime: &pushed},
-		}); err != nil {
+		auto.Status.LastPushCommit = second
+		auto.Status.LastPushTime = &metav1.Time{Time: sec(base, 10)}
+		if err := e.c.Update(ctx, auto); err != nil {
 			t.Fatal(err)
 		}
 		tr = e.trailOf("behind", sec(base, 10))
@@ -430,17 +443,24 @@ func TestTrail(t *testing.T) {
 		}
 
 		// image-automation-controller writes the tag into the values.
-		second := e.remote.Push("flux-retro: update images", map[string]string{
+		second := e.remote.Push("flux-retro: update images\n\n- default:chart-app:tag: 6.5.0 -> 6.7.1", map[string]string{
 			chartFile: strings.Replace(e.remote.File(chartFile), "tag: 6.5.0", "tag: 6.7.1", 1),
+		})
+		// By the next poll the automation has pushed for a different namespace.
+		latest := e.remote.Push("flux-retro: update images\n\n- other:chart-app:tag: 1 -> 2", map[string]string{
+			"other.yaml": "tag: 2\n",
 		})
 		pushed := metav1.NewTime(sec(base, 5))
 		if err := e.c.Create(ctx, &autov1.ImageUpdateAutomation{
 			ObjectMeta: metav1.ObjectMeta{Namespace: "default", Name: flux.AutomationName(fluxtest.GitRepositoryKey)},
-			Status:     autov1.ImageUpdateAutomationStatus{LastPushCommit: second, LastPushTime: &pushed},
+			Status:     autov1.ImageUpdateAutomationStatus{LastPushCommit: latest, LastPushTime: &pushed},
 		}); err != nil {
 			t.Fatal(err)
 		}
-		e.trailOf("chart", sec(base, 5))
+		trail := e.trailOf("chart", sec(base, 5))
+		if got := trail.Steps[len(trail.Steps)-1]; got.ID != StepFetch || got.Commit != second {
+			t.Fatalf("want the chart push %s, got %+v", second, got)
+		}
 		e.syncChart()
 		e.fetched(second, sec(base, 6))
 		e.applied("apps", second, sec(base, 7))
