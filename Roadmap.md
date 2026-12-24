@@ -14,6 +14,7 @@ cluster; each section says what that check is.
 | [0.3.0](#030) | StatefulSets, DaemonSets and CronJobs | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.0) |
 | [0.3.1](#031) | Three bugs: a bootstrapped Flux, APIs installed later, failed charts | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.1) |
 | [0.3.2](#032) | Operator-made workloads; a read-only instance | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.2) |
+| [0.3.3](#033) | Trails that follow the right push, and Flagger; accept a proposal | Next |
 | [0.4.0](#040) | From `flux bootstrap` to the Flux Operator; push to a review branch | Planned |
 
 The cluster these are checked on is a single-node k3s with Flux, Traefik as the
@@ -972,6 +973,37 @@ The read-only instance has run on the test cluster from `main`'s canary.
 The test cluster tracks no chart whose operator makes workloads, so #50
 rests on the tests.
 
+## 0.3.3
+
+A patch: two fixes, both from outside contributors, and one feature that
+merged ahead of 0.4.0. What is left is in the
+[issues](https://github.com/kingdonb/flux-retro/issues).
+
+- [#26](https://github.com/kingdonb/flux-retro/issues/26): when Flux's
+  automation pushed for two workloads close together, the trail of one could
+  follow the other's commit. It now follows the push that names its own
+  policy. By [@Tejaa11](https://github.com/Tejaa11), in
+  [#64](https://github.com/kingdonb/flux-retro/pull/64).
+- [#28](https://github.com/kingdonb/flux-retro/issues/28), in part: a change
+  to the image of a Deployment or DaemonSet that a Flagger `Canary` targets
+  read as live before Flagger had promoted it. Its trail now waits for the
+  primary, and can end `failed` or `superseded`. The chart's ClusterRole may
+  get and list `canaries.flagger.app` for it. By
+  [@itshussainsprojects](https://github.com/itshussainsprojects), in
+  [#67](https://github.com/kingdonb/flux-retro/pull/67). A change to a
+  chart's version does not wait yet.
+- [#70](https://github.com/kingdonb/flux-retro/pull/70): **accept a proposal
+  that is already there.** Where something else proposes updates on branches
+  (the push branch of an `ImageUpdateAutomation`, Renovate, Dependabot),
+  releasing the same update from the dashboard makes the commit the merge of
+  that branch (GIT-22, GIT-23, WEB-30). On by default; an empty
+  `proposalBranches` turns it off, and nothing changes where there are no
+  such branches.
+
+**How it was checked.** `make check`, and the end-to-end run, whose cluster
+has no Flagger. Not seen yet: a Git host closing a pull request because of
+such a commit, and the trail of a change on a cluster that runs Flagger.
+
 ## 0.4.0
 
 **From `flux bootstrap` to the Flux Operator.** Part C of 0.1.0 starts from a
@@ -998,13 +1030,6 @@ Git, which the suggestions of part C need first.
   before that.
 - **After it**, the cluster is in the paired case of part C and Flux is
   automated like anything else.
-
-**Accept a proposal that is already there.** Where something else proposes
-updates on branches (the push branch of an `ImageUpdateAutomation`,
-Renovate, Dependabot), releasing the same update from the dashboard makes the
-commit the merge of that branch, and the Git host closes the pull request as
-merged. It is found and merged with Git alone, on any host, and nothing
-changes where there are no such branches (GIT-22, GIT-23, WEB-30).
 
 **Push to a review branch.** Through 0.3 flux-retro commits to the branch
 Flux deploys from, which is what Flux's image automation does and what gets
@@ -1033,8 +1058,7 @@ to take that rule off. This adds the other way, as a choice per repository.
 ## Not scheduled
 
 From the [limitations](README.md#limitations), in no order: chart versions from a `HelmRepository` or a
-`HelmChart`; reading Flagger's `Canary` objects, so that a change is live
-when it is promoted; opening the pull request, not only pushing its
+`HelmChart`; opening the pull request, not only pushing its
 branch; commit signing and GitHub App authentication; listing a registry to
 say how far behind a workload is; more than one cluster; more than one
 replica.
