@@ -1001,8 +1001,11 @@ merged ahead of 0.4.0. What is left is in the
   such branches.
 
 **How it was checked.** `make check`, and the end-to-end run, whose cluster
-has no Flagger. Not seen yet: a Git host closing a pull request because of
-such a commit, and the trail of a change on a cluster that runs Flagger.
+has no Flagger. On the test cluster, releasing podinfo 7.1.0 from the
+dashboard merged
+[a pull request opened by hand for the test](https://github.com/urmanac/chudmax-mcp/pull/102),
+and GitHub showed it as merged two seconds later. Not seen yet: the same on
+another Git host, and the trail of a change on a cluster that runs Flagger.
 
 ## 0.4.0
 
