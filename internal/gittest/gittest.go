@@ -121,6 +121,49 @@ func (r *Remote) Push(message string, files map[string]string) string {
 	return hash.String()
 }
 
+// Propose commits files on top of main, or of the commit from, and makes the
+// result the only thing on branch. It returns the new commit. main stays
+// where it is.
+func (r *Remote) Propose(branch, from string, files map[string]string) string {
+	r.t.Helper()
+	dir := r.t.TempDir()
+	run := func(args ...string) string {
+		r.t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=bot", "-c", "user.email=bot@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			r.t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	run("clone", "-q", "-b", Branch, r.Dir, ".")
+	if from != "" {
+		run("reset", "-q", "--hard", from)
+	}
+	for name, content := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			r.t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+	run("add", "-A")
+	run("commit", "-q", "-m", "propose")
+	run("push", "-q", "-f", "origin", "HEAD:refs/heads/"+branch)
+	return run("rev-parse", "HEAD")
+}
+
+// SetRef points a ref of the remote at a commit, as a Git host does for the
+// head of a pull request.
+func (r *Remote) SetRef(name, sha string) {
+	r.t.Helper()
+	if out, err := exec.Command("git", "-C", r.Dir, "update-ref", name, sha).CombinedOutput(); err != nil {
+		r.t.Fatalf("git update-ref: %v\n%s", err, out)
+	}
+}
+
 // Head returns the commit main points at.
 func (r *Remote) Head() *object.Commit {
 	r.t.Helper()

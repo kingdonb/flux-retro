@@ -442,6 +442,12 @@ JSON over HTTP under `/api/v1`. Errors are `{"error": {"code", "message"}}`.
   ends are the time flux-retro saw them. A `rollout` entry of the plan
   (WEB-16) for a CronJob says `nextRun: true`.
 
+- **WEB-30** *A proposal is waiting.* When a change is the one a branch
+  proposes (GIT-22), its plan (WEB-12) carries `accepts` with the `branch`,
+  its `commit` and, if known, the `request`; the plan's `message` is that of
+  the merge, and a note says that the commit merges the proposal. The answer
+  to the real request carries `accepts` in the entry of the commit that
+  merged it. Otherwise both leave it out.
 - **WEB-29** *Read-only.* A read-only server (CTL-23) says
   `readOnly: true` in `GET /api/v1/me`; any other says `false`. It refuses
   every request that would change something (WEB-4, WEB-5, WEB-6, WEB-11,

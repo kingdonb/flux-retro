@@ -118,6 +118,9 @@ type Outcome struct {
 	Problems []Problem
 	// Files is what Check found would change (GIT-13). Apply leaves it empty.
 	Files []FileDiff
+	// Accepts is the proposal the commit merges, or that Check found it would
+	// (GIT-22).
+	Accepts *Proposal
 	// Took is how long Apply's parts took (GIT-20). Check leaves it zero.
 	Took Took
 }
@@ -156,9 +159,24 @@ func (w *Writer) CheckAll(ctx context.Context, steps []Step, wantSHA string) (Ou
 		out.Changed = tree.Dirty()
 		files, err := tree.diff()
 		out.Files = files
+		if err == nil && out.Changed && accepts(steps) {
+			out.Accepts = tree.proposal()
+		}
 		return err
 	})
 	return out, err
+}
+
+// accepts reports whether a change is one that a branch may propose: new
+// tags and nothing else (GIT-22).
+func accepts(steps []Step) bool {
+	for _, st := range steps {
+		e := st.Edit
+		if e.Tag == nil || len(e.Markers) > 0 || len(e.Unpin) > 0 || e.Annotations != nil || e.Untrack {
+			return false
+		}
+	}
+	return true
 }
 
 // planAll plans every step against the same tree, so that edits to a shared
@@ -195,6 +213,7 @@ func (w *Writer) ApplyAll(ctx context.Context, steps []Step, commit Commit) (Out
 		return out, errors.New("nothing to apply")
 	}
 	first := steps[0].Target
+	commit.Accept = accepts(steps)
 	res, err := w.Repos.Change(ctx, first.Repo, first.Creds, commit, func(tree *Tree) error {
 		out.Problems = w.planAll(tree, steps)
 		if len(out.Problems) > 0 {
@@ -212,6 +231,7 @@ func (w *Writer) ApplyAll(ctx context.Context, steps []Step, commit Commit) (Out
 		return Outcome{}, err
 	}
 	out.Head, out.Changed, out.Took = res.Head, res.Changed, res.Took
+	out.Accepts = res.Accepted
 	return out, nil
 }
 

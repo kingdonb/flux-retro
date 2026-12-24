@@ -812,6 +812,7 @@ func TestChartFlags(t *testing.T) {
 		"--annotation-prefix=image-automation.fluxcd.io", "--scan-mode=annotated", "--scan-interval=5m",
 		"--automation-interval=5m", "--exclude-namespaces=kube-system,kube-public,kube-node-lease",
 		"--session-ttl=8h", "--oidc-username-claim=email", "--oidc-groups-claim=groups",
+		"--proposal-branches=review/,renovate/,dependabot/",
 	} {
 		if !hasArg(defaults, want) {
 			t.Errorf("default render lacks %s: %v", want, defaults)
@@ -825,6 +826,7 @@ func TestChartFlags(t *testing.T) {
 		"--set", "git.authorName=Retro Bot", "--set", "git.authorEmail=bot@example.com",
 		"--set", "oidc.usernamePrefix=oidc:", "--set", "oidc.groupsPrefix=oidc:", "--set", "oidc.usernameClaim=sub",
 		"--set", "oidc.groupsClaim=roles", "--set", "oidc.scopes={openid,email}", "--set", "session.ttl=1h",
+		"--set", "proposalBranches={updates/,bot/}",
 		"--set", "extraArgs={--zap-log-level=debug}")...))
 	args := strs(c, "args")
 	for _, want := range []string{
@@ -833,6 +835,7 @@ func TestChartFlags(t *testing.T) {
 		"--git-author-name=Retro Bot", "--git-author-email=bot@example.com", "--oidc-username-prefix=oidc:",
 		"--oidc-groups-prefix=oidc:", "--oidc-username-claim=sub", "--oidc-groups-claim=roles",
 		"--oidc-scopes=openid,email", "--session-ttl=1h", "--zap-log-level=debug",
+		"--proposal-branches=updates/,bot/",
 	} {
 		if !hasArg(args, want) {
 			t.Errorf("missing %s in %v", want, args)

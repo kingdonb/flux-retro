@@ -227,6 +227,30 @@ Built from the three layers; each is one commit.
   the tag and is refused with `ValuesTagNotSeparate`; a tag in a patch
   that stands over another one is refused as DSC-18 says; any other reason
   the site cannot be found refuses as in GIT-12.
+- **GIT-22** *Accept a proposal.* Before a change that only sets tags
+  (GIT-11, GIT-14) is committed, the branches of the repository whose names
+  start with one of the prefixes of `--proposal-branches` are compared with
+  it. The branch Flux deploys from is never one of them. A branch proposes
+  the change when it is exactly one commit on top of a commit of the deployed
+  branch's recent history, that commit modifies the same files, and in each
+  file it takes out and puts in the same lines. The commit is then the merge of
+  that branch: its first parent is the head of the deployed branch, its
+  second the head of the proposal, and its body says
+  `Accepts: <branch>`. Its content is the change flux-retro worked out itself,
+  never the proposal's files. A Git host sees from the second parent that the
+  branch was merged and closes the request opened from it. Where the host
+  publishes a ref for that request (`refs/pull/<n>/head`,
+  `refs/merge-requests/<n>/head`), the body names it too, as `(#<n>)` or
+  `(!<n>)`. All of this is read with Git and with the credentials of the
+  repository; no API of a host is called. A dry run (GIT-13) reports the
+  proposal it would accept.
+- **GIT-23** *A proposal is never needed.* With no proposal the change is
+  committed as ever. The same goes for a proposal that is not exactly the
+  change, that takes out a line its file has more than once (so that it does
+  not say which one is meant), or that cannot be read in 15 seconds. When
+  more than 20 branches have a name to look at, none is. When the push of a
+  merge fails, as on a branch that must keep a linear history, the change is
+  tried again as an ordinary commit. With no prefixes no branch is looked at.
 
 ## Reading
 

@@ -416,9 +416,11 @@ branch, in 0.4.0.
   is before Flagger has promoted it. The `-primary` Deployment is a row of
   its own that cannot be changed: Flagger made it, and Git does not
   declare it.
-- Renovate is not seen. Where a Renovate rule and Flux's automation follow
-  the same line, Flux commits first and Renovate's pull request goes stale.
-  Choose one for each line.
+- Renovate is seen only as a branch that proposes an update you release
+  ([one proposal, two ways to accept it](docs/accepting-proposals.md)).
+  Where a Renovate rule and Flux's automation follow the same line, Flux
+  commits first and Renovate's pull request goes stale. Choose one for each
+  line.
 - The steps of a change follow one commit of Flux's automation. An update
   of another workload that lands in the same minute can be counted to the
   wrong row.
@@ -427,11 +429,13 @@ branch, in 0.4.0.
 - Public images and charts, or ones the workload's own pull secret opens.
   No workload identity.
 - `GitRepository` sources tracking a branch only, written as `ref.branch`
-  or as `ref.name: refs/heads/…`. No pull requests: commits
+  or as `ref.name: refs/heads/…`. It opens no pull requests: commits
   go straight to the tracked branch, which is how image automation gets an
   update out. A branch whose rules require pull requests refuses them, and
   flux-retro says so with the Git host's words and asks for the rule to be
   removed. Pushing to a review branch is on the [roadmap](Roadmap.md).
+  A pull request that something else opened can be
+  [accepted from the dashboard](docs/accepting-proposals.md).
 - It edits lines that exist. Where the Flux row suggests manifests to add,
   it shows them and does not commit them.
 - Git over HTTPS (basic or bearer) and SSH. No commit signing, no GitHub App or

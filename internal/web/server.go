@@ -604,6 +604,8 @@ type Plan struct {
 	Rollout []Rollout `json:"rollout"`
 	// Notes say what the change leaves undone and why (WEB-18).
 	Notes []string `json:"notes,omitempty"`
+	// Accepts is the proposal this change merges, if one is waiting (WEB-30).
+	Accepts *gitops.Proposal `json:"accepts,omitempty"`
 }
 
 func refusal(problems []gitops.Problem) *apiError {
@@ -649,6 +651,11 @@ func (s *Server) run(r *http.Request, u auth.User, changes ...change) (int, any,
 				Head: out.Head, Changed: out.Changed, Files: out.Files,
 				Rollout: s.rollout(ctx, ch), Notes: append(ch.failures(), ch.notes...),
 			}
+			if out.Accepts != nil {
+				plan.Accepts = out.Accepts
+				plan.Message = commit.Accepting(out.Accepts).Message()
+				plan.Notes = append(plan.Notes, fmt.Sprintf("%s proposes exactly this change. The commit merges it.", out.Accepts))
+			}
 			if plan.Files == nil {
 				plan.Files = []gitops.FileDiff{}
 			}
@@ -668,6 +675,8 @@ func (s *Server) run(r *http.Request, u auth.User, changes ...change) (int, any,
 		Changed    bool   `json:"changed"`
 		Repository string `json:"repository"`
 		Branch     string `json:"branch"`
+		// Accepts is the proposal the commit merged (WEB-30).
+		Accepts *gitops.Proposal `json:"accepts,omitempty"`
 	}
 	var commits []made
 	changed := false
@@ -686,7 +695,7 @@ func (s *Server) run(r *http.Request, u auth.User, changes ...change) (int, any,
 		if len(out.Problems) > 0 {
 			return 0, nil, refusal(out.Problems)
 		}
-		commits = append(commits, made{Commit: out.Head, Changed: out.Changed, Repository: gitops.Redact(src.URL), Branch: src.Branch})
+		commits = append(commits, made{Commit: out.Head, Changed: out.Changed, Repository: gitops.Redact(src.URL), Branch: src.Branch, Accepts: out.Accepts})
 		if !out.Changed {
 			continue
 		}

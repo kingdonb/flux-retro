@@ -49,17 +49,31 @@ type Commit struct {
 	// Parent, when set, is the only head this commit may be made on top of.
 	// If the branch is anywhere else, Change returns ErrBranchMoved.
 	Parent string
+	// Accept looks for a branch that proposes exactly this change, and makes
+	// the commit its merge (GIT-22).
+	Accept bool
+
+	accepted *Proposal
 }
 
 // ErrBranchMoved is returned by Change when Commit.Parent is not the branch
 // head.
 var ErrBranchMoved = errors.New("branch is not at the expected revision")
 
+// Accepting returns the commit as the merge of a proposal.
+func (c Commit) Accepting(p *Proposal) Commit {
+	c.accepted = p
+	return c
+}
+
 // Message renders the commit message (GIT-5).
 func (c Commit) Message() string {
 	var b strings.Builder
 	b.WriteString("flux-retro: " + c.Subject + "\n")
 	lines := append([]string{}, c.Body...)
+	if c.accepted != nil {
+		lines = append(lines, "Accepts: "+c.accepted.String())
+	}
 	if c.Author != nil {
 		lines = append(lines, fmt.Sprintf("Requested-by: %s <%s>", c.Author.Name, c.Author.Email))
 	}
@@ -75,6 +89,9 @@ type Repos struct {
 	WorkDir string
 	// Bot is the committer of every commit and the author of controller commits.
 	Bot Identity
+	// Proposals are the prefixes of the branches that may hold proposals, such
+	// as "review/" (GIT-22). With none, no branch is looked at.
+	Proposals []string
 
 	mu     sync.Mutex
 	clones map[RepoRef]*clone
@@ -87,6 +104,7 @@ type clone struct {
 	dir  string
 	repo *git.Repository
 	head string
+	refs []*plumbing.Reference // what the remote listed at the last refresh
 }
 
 func (r *Repos) clone(ref RepoRef) *clone {
@@ -123,6 +141,7 @@ func (r *Repos) Inspect(ctx context.Context, ref RepoRef, creds Credentials, wan
 		return err
 	}
 	defer tree.close()
+	tree.proposal = func() *Proposal { return r.proposal(ctx, ref, creds, c, tree.changes()) }
 	return fn(c.head, tree)
 }
 
@@ -130,7 +149,9 @@ func (r *Repos) Inspect(ctx context.Context, ref RepoRef, creds Credentials, wan
 type ChangeResult struct {
 	Head    string
 	Changed bool
-	Took    Took
+	// Accepted is the proposal the commit merged, if any (GIT-22).
+	Accepted *Proposal
+	Took     Took
 }
 
 // Took is how long the parts of a change took, every attempt counted
@@ -176,6 +197,13 @@ func (r *Repos) Change(ctx context.Context, ref RepoRef, creds Credentials, comm
 			return ChangeResult{}, err
 		}
 		err = fn(tree)
+		commit.accepted = nil
+		if err == nil && commit.Accept {
+			looked := time.Now()
+			commit.accepted = r.proposal(ctx, ref, creds, c, tree.changes())
+			took.Fetch += time.Since(looked)
+			at = at.Add(time.Since(looked))
+		}
 		if err == nil {
 			err = tree.flush()
 		}
@@ -196,11 +224,17 @@ func (r *Repos) Change(ctx context.Context, ref RepoRef, creds Credentials, comm
 		if err == nil {
 			c.head = head
 			r.noteRefusal(ref, nil)
-			return ChangeResult{Head: head, Changed: true, Took: took}, nil
+			return ChangeResult{Head: head, Changed: true, Accepted: commit.accepted, Took: took}, nil
 		}
 		// The clone now holds a commit the remote does not have; start over.
 		c.drop()
 		lastErr = err
+		if commit.accepted != nil && ctx.Err() == nil {
+			// A branch may have to keep a linear history, or the proposal may be
+			// gone by now. The change itself is still wanted (GIT-23).
+			commit.Accept = false
+			continue
+		}
 		var refused *RefusedError
 		if errors.As(err, &refused) {
 			// Trying again would be refused again (GIT-19).
@@ -315,6 +349,7 @@ func (c *clone) refresh(ctx context.Context, ref RepoRef, creds Credentials) err
 	if remoteHead == "" {
 		return fmt.Errorf("branch %q does not exist in %s", ref.Branch, Redact(ref.URL))
 	}
+	c.refs = refs
 	if c.repo != nil && c.head == remoteHead {
 		return nil
 	}
@@ -360,7 +395,13 @@ func (c *clone) commitAndPush(ctx context.Context, ref RepoRef, auth transport.A
 	if commit.Author != nil {
 		author = *commit.Author
 	}
+	var parents []plumbing.Hash // none given: the head of the branch
+	if commit.accepted != nil {
+		// The branch stays the first parent, so its history reads on.
+		parents = []plumbing.Hash{plumbing.NewHash(c.head), plumbing.NewHash(commit.accepted.SHA)}
+	}
 	hash, err := wt.Commit(commit.Message(), &git.CommitOptions{
+		Parents:   parents,
 		Author:    &object.Signature{Name: author.Name, Email: author.Email, When: now},
 		Committer: &object.Signature{Name: bot.Name, Email: bot.Email, When: now},
 	})
@@ -392,6 +433,8 @@ type Tree struct {
 	root    *os.Root
 	pending map[string][]byte
 	flushed []string
+	// proposal looks for a branch that proposes the buffered change.
+	proposal func() *Proposal
 }
 
 func openTree(dir string) (*Tree, error) {
@@ -439,6 +482,19 @@ func (t *Tree) WriteFile(name string, data []byte) error {
 
 // Dirty reports whether any change is buffered.
 func (t *Tree) Dirty() bool { return len(t.pending) > 0 }
+
+// changes returns the buffered writes with what they replace.
+func (t *Tree) changes() map[string]fileChange {
+	out := map[string]fileChange{}
+	for name, data := range t.pending {
+		old, err := t.root.ReadFile(filepath.FromSlash(name))
+		if err != nil {
+			return nil
+		}
+		out[name] = fileChange{old: old, new: data}
+	}
+	return out
+}
 
 func (t *Tree) flush() error {
 	names := make([]string, 0, len(t.pending))
