@@ -139,7 +139,8 @@ image `X.Y.Z`.
 
 1. Open a pull request that sets `version` and `appVersion` in
    [Chart.yaml](../charts/flux-retro/Chart.yaml) to the new version.
-   `make check` fails if the two differ.
+   `make check` fails if the two differ. Run `make contributors` in the same
+   pull request: it adds the pictures of new contributors to the README.
 2. Merge it, and **wait for `main`'s run of the workflow to pass**. It
    publishes a canary of that commit. Do not tag before it has finished: CI
    refuses the tag.

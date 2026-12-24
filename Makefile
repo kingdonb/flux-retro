@@ -27,6 +27,10 @@ spec-check: ## Every requirement in docs/spec is cited by a test, and vice versa
 .PHONY: check
 check: vet spec-check test ## What CI runs.
 
+.PHONY: contributors
+contributors: ## Add new contributors to the README (asks GitHub).
+	go run ./hack/contributors
+
 .PHONY: demo
 demo: ## Run the real UI and controller against a pretend cluster: http://127.0.0.1:9080
 	go run ./hack/demo
