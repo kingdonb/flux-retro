@@ -14,7 +14,7 @@ cluster; each section says what that check is.
 | [0.3.0](#030) | StatefulSets, DaemonSets and CronJobs | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.0) |
 | [0.3.1](#031) | Three bugs: a bootstrapped Flux, APIs installed later, failed charts | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.1) |
 | [0.3.2](#032) | Operator-made workloads; a read-only instance | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.2) |
-| [0.3.3](#033) | Trails that follow the right push, and Flagger; accept a proposal | Next |
+| [0.3.3](#033) | Trails that follow the right push, and Flagger; accept a proposal | Released; [notes](https://github.com/kingdonb/flux-retro/releases/tag/v0.3.3) |
 | [0.4.0](#040) | From `flux bootstrap` to the Flux Operator; push to a review branch | Planned |
 
 The cluster these are checked on is a single-node k3s with Flux, Traefik as the
@@ -1001,8 +1001,11 @@ merged ahead of 0.4.0. What is left is in the
   such branches.
 
 **How it was checked.** `make check`, and the end-to-end run, whose cluster
-has no Flagger. Not seen yet: a Git host closing a pull request because of
-such a commit, and the trail of a change on a cluster that runs Flagger.
+has no Flagger. On the test cluster, releasing podinfo 7.1.0 from the
+dashboard merged
+[a pull request opened by hand for the test](https://github.com/urmanac/chudmax-mcp/pull/102),
+and GitHub showed it as merged two seconds later. Not seen yet: the same on
+another Git host, and the trail of a change on a cluster that runs Flagger.
 
 ## 0.4.0
 
