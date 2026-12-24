@@ -399,10 +399,11 @@ branch, in 0.4.0.
   operator's own resource.
 - A CronJob's change reads as live once the CronJob holds the version. Its
   next run is the first to use it, and no run is waited for.
-- For a Flagger-managed Deployment or DaemonSet, the change trail waits
-  for the requested images on the serving primary. Helm or Kustomization
-  readiness alone can be green while analysis is still running. The
-  chart gives flux-retro read-only access to list Canary resources.
+- For an image change to a Flagger-managed Deployment or DaemonSet, the
+  change trail waits for the requested images on the serving primary. Helm
+  or Kustomization readiness alone can be green while analysis is still
+  running. The chart gives flux-retro read-only access to list Canary
+  resources.
 - A StatefulSet or DaemonSet that replaces pods only when they are deleted
   (`OnDelete`, or a partition above 0) is not waited for either: the change
   reads as live once the object holds the version.
@@ -418,10 +419,10 @@ branch, in 0.4.0.
   in the values: one policy and one marker update both.
 - A release, chart or FluxInstance that has failed can be changed, and
   says that it failed.
-- Flagger: a change reads as live when the HelmRelease has upgraded, which
-  is before Flagger has promoted it. The `-primary` Deployment is a row of
-  its own that cannot be changed: Flagger made it, and Git does not
-  declare it.
+- Flagger: a change to a chart's version still reads as live when the
+  HelmRelease has upgraded, which is before Flagger has promoted it. The
+  `-primary` Deployment is a row of its own that cannot be changed:
+  Flagger made it, and Git does not declare it.
 - Renovate is seen only as a branch that proposes an update you release
   ([one proposal, two ways to accept it](docs/accepting-proposals.md)).
   Where a Renovate rule and Flux's automation follow the same line, Flux
