@@ -305,5 +305,7 @@ incidents. The API references are
 [ImageRepository](https://fluxcd.io/flux/components/image/imagerepositories/),
 [ImagePolicy](https://fluxcd.io/flux/components/image/imagepolicies/) and
 [ImageUpdateAutomation](https://fluxcd.io/flux/components/image/imageupdateautomations/).
-And there is a good deal more in
-[Flux's documentation](https://fluxcd.io/flux/) than image automation.
+[Hearing about a new version](hearing-about-updates.md) has the two objects
+that send a policy's new version to a chat or to a webhook. And there is a
+good deal more in [Flux's documentation](https://fluxcd.io/flux/) than image
+automation.
