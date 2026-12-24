@@ -999,6 +999,13 @@ Git, which the suggestions of part C need first.
 - **After it**, the cluster is in the paired case of part C and Flux is
   automated like anything else.
 
+**Accept a proposal that is already there.** Where something else proposes
+updates on branches (the push branch of an `ImageUpdateAutomation`,
+Renovate, Dependabot), releasing the same update from the dashboard makes the
+commit the merge of that branch, and the Git host closes the pull request as
+merged. It is found and merged with Git alone, on any host, and nothing
+changes where there are no such branches (GIT-22, GIT-23, WEB-30).
+
 **Push to a review branch.** Through 0.3 flux-retro commits to the branch
 Flux deploys from, which is what Flux's image automation does and what gets
 an update out with nobody merging it. A repository whose deployed branch

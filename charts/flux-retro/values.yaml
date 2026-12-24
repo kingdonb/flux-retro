@@ -31,6 +31,16 @@ scanInterval: 5m
 # -- Interval of generated ImageUpdateAutomation objects.
 automationInterval: 5m
 
+# -- Prefixes of the branches that may propose an update, such as the push
+# branch of an ImageUpdateAutomation or the branches of Renovate. When someone
+# releases exactly the update one of them proposes, the commit merges that
+# branch, and the Git host closes its pull request as merged. Empty means no
+# branch is looked at.
+proposalBranches:
+  - review/
+  - renovate/
+  - dependabot/
+
 # -- Namespaces to watch. Empty means all namespaces.
 watchNamespaces: []
 

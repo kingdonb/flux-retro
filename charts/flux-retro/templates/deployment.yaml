@@ -110,6 +110,7 @@ spec:
             {{- with .Values.scanInterval }}
             - {{ printf "--scan-interval=%v" (.) | quote }}
             {{- end }}
+            - {{ printf "--proposal-branches=%s" (join "," .Values.proposalBranches) | quote }}
             {{- with .Values.automationInterval }}
             - {{ printf "--automation-interval=%v" (.) | quote }}
             {{- end }}

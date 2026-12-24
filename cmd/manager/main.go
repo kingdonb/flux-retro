@@ -65,6 +65,8 @@ type options struct {
 	lanHosts       string
 
 	readOnly bool
+
+	proposalBranches string
 }
 
 func main() {
@@ -83,6 +85,7 @@ func main() {
 
 	flag.StringVar(&o.gitAuthorName, "git-author-name", "flux-retro", "Committer name, and author of controller commits.")
 	flag.StringVar(&o.gitAuthorEmail, "git-author-email", "flux-retro@users.noreply.github.com", "Committer email.")
+	flag.StringVar(&o.proposalBranches, "proposal-branches", "review/,renovate/,dependabot/", "Comma-separated prefixes of the branches that may propose an update. Releasing the update one of them proposes merges that branch. Empty means no branch is looked at.")
 	flag.StringVar(&o.workDir, "work-dir", "/work", "Directory for Git clones.")
 
 	flag.StringVar(&o.oidc.IssuerURL, "oidc-issuer-url", "", "OIDC issuer URL.")
@@ -328,7 +331,7 @@ func (o options) wire(s *web.Server, c client.Client, secrets client.Reader, ann
 		s.ReadOnly = true
 		return nil
 	}
-	w := &gitops.Writer{Repos: &gitops.Repos{WorkDir: o.workDir, Bot: bot}, Annotations: ann}
+	w := &gitops.Writer{Repos: &gitops.Repos{WorkDir: o.workDir, Bot: bot, Proposals: splitList(o.proposalBranches)}, Annotations: ann}
 	s.Client, s.APIReader, s.Writer = c, secrets, w
 	return w
 }

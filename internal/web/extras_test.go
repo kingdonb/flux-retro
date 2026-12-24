@@ -128,6 +128,51 @@ func TestLock(t *testing.T) {
 	})
 }
 
+// Spec: WEB-30 — a release that a branch already proposes is its merge.
+func TestAcceptsProposal(t *testing.T) {
+	e := newEnv(t)
+	e.s.Writer.Repos.Proposals = []string{"review/"}
+	path, body := image("behind"), map[string]string{"container": "app", "tag": "6.7.1"}
+	type answer struct {
+		Plans   []Plan
+		Commits []struct {
+			Commit  string
+			Accepts *gitops.Proposal
+		}
+	}
+	ask := func(query string, want int) answer {
+		t.Helper()
+		r := e.do("POST", path+query, "jane", body)
+		if r.status != want {
+			t.Fatalf("status = %d: %s", r.status, r.body)
+		}
+		var got answer
+		decodeInto(t, r, &got)
+		return got
+	}
+
+	if p := ask("?dryRun=true", http.StatusOK).Plans[0]; p.Accepts != nil || len(p.Notes) != 0 {
+		t.Fatalf("WEB-30: nothing is proposed, plan = %+v", p)
+	}
+	was := e.remote.File("apps/behind.yaml")
+	tip := e.remote.Propose("review/podinfo", "", map[string]string{"apps/behind.yaml": strings.Replace(was, "podinfo:6.5.0", "podinfo:6.7.1", 1)})
+	e.remote.SetRef("refs/pull/98/head", tip)
+
+	want := gitops.Proposal{Branch: "review/podinfo", SHA: tip, Request: "#98"}
+	p := ask("?dryRun=true", http.StatusOK).Plans[0]
+	if p.Accepts == nil || *p.Accepts != want || !strings.Contains(p.Message, "Accepts: review/podinfo (#98)\nRequested-by: Jane") ||
+		len(p.Notes) != 1 || !strings.Contains(p.Notes[0], "review/podinfo (#98) proposes exactly this change") {
+		t.Fatalf("WEB-30: plan = %+v", p)
+	}
+	made := ask("", http.StatusAccepted).Commits
+	if len(made) != 1 || made[0].Accepts == nil || *made[0].Accepts != want {
+		t.Fatalf("WEB-30: commits = %+v", made)
+	}
+	if head := e.remote.Head(); head.Hash.String() != made[0].Commit || head.NumParents() != 2 || head.Message != p.Message {
+		t.Fatalf("WEB-30: the commit is not the one planned: %v\n%s", head.ParentHashes, head.Message)
+	}
+}
+
 func TestDryRun(t *testing.T) {
 	e := newEnv(t)
 	type plans struct {
