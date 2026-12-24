@@ -1113,6 +1113,14 @@ test("UI-20 automating Flux brings its operator along, and says so", () => {
   assert.deepEqual(planView({ plans: [{ repository: "x", branch: "main" }] }).plans[0].notes, []);
 });
 
+test("UI-35 a plan that merges a proposal says so, apart from what the change leaves undone", () => {
+  const accepts = (a) => planView({ plans: [{ repository: "x", branch: "main", accepts: a }] }).plans[0];
+  assert.equal(accepts({ branch: "review/podinfo", commit: "abc", request: "#98" }).accepts, "review/podinfo (#98) proposes exactly this change. The commit merges it.");
+  assert.equal(accepts({ branch: "review/podinfo", commit: "abc" }).accepts, "review/podinfo proposes exactly this change. The commit merges it.");
+  assert.deepEqual(accepts({ branch: "review/podinfo" }).notes, []);
+  assert.equal(accepts(undefined).accepts, "");
+});
+
 test("UI-20 what is not in Git is named, with the manifests that would bring it in", () => {
   const manifests = "kind: OCIRepository\n---\nkind: HelmRelease\n";
   const byHand = fluxRow({}, { install: "operator-not-in-git", suggest: manifests, operator: { deployment: "flux-system/flux-operator", version: "0.20.0", inGit: false } });

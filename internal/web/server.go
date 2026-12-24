@@ -654,7 +654,6 @@ func (s *Server) run(r *http.Request, u auth.User, changes ...change) (int, any,
 			if out.Accepts != nil {
 				plan.Accepts = out.Accepts
 				plan.Message = commit.Accepting(out.Accepts).Message()
-				plan.Notes = append(plan.Notes, fmt.Sprintf("%s proposes exactly this change. The commit merges it.", out.Accepts))
 			}
 			if plan.Files == nil {
 				plan.Files = []gitops.FileDiff{}

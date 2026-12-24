@@ -1170,6 +1170,7 @@ export function planView(res) {
       author: p.author && p.author.name ? `${p.author.name} <${p.author.email}>` : "",
       changed: !!p.changed,
       notes: p.notes || [],
+      accepts: p.accepts ? `${p.accepts.branch}${p.accepts.request ? ` (${p.accepts.request})` : ""} proposes exactly this change. The commit merges it.` : "",
       rollout: rolloutLines(p.rollout),
       files: (p.files || []).map((f) => ({
         path: f.path,

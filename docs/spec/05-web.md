@@ -451,10 +451,9 @@ JSON over HTTP under `/api/v1`. Errors are `{"error": {"code", "message"}}`.
 
 - **WEB-30** *A proposal is waiting.* When a change is the one a branch
   proposes (GIT-22), its plan (WEB-12) carries `accepts` with the `branch`,
-  its `commit` and, if known, the `request`; the plan's `message` is that of
-  the merge, and a note says that the commit merges the proposal. The answer
-  to the real request carries `accepts` in the entry of the commit that
-  merged it. Otherwise both leave it out.
+  its `commit` and, if known, the `request`, and the plan's `message` is that
+  of the merge. The answer to the real request carries `accepts` in the entry
+  of the commit that merged it. Otherwise both leave it out.
 - **WEB-29** *Read-only.* A read-only server (CTL-23) says
   `readOnly: true` in `GET /api/v1/me`; any other says `false`. It refuses
   every request that would change something (WEB-4, WEB-5, WEB-6, WEB-11,
@@ -718,3 +717,7 @@ three views: Deploy, History and Setup.
   whatever the row says of itself, and "Update all" (UI-10) and "Track all"
   (UI-27) find nothing to offer. An empty History says what the server
   gives as the reason, in the view and in a workload's detail.
+- **UI-35** When the change merges a proposal (WEB-30) the dialog names the
+  branch, and the request if known, and says that the commit merges it. This
+  is good news and has the colour of it, apart from the notes on what a
+  change leaves undone (WEB-18).

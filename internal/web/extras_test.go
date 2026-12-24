@@ -161,7 +161,7 @@ func TestAcceptsProposal(t *testing.T) {
 	want := gitops.Proposal{Branch: "review/podinfo", SHA: tip, Request: "#98"}
 	p := ask("?dryRun=true", http.StatusOK).Plans[0]
 	if p.Accepts == nil || *p.Accepts != want || !strings.Contains(p.Message, "Accepts: review/podinfo (#98)\nRequested-by: Jane") ||
-		len(p.Notes) != 1 || !strings.Contains(p.Notes[0], "review/podinfo (#98) proposes exactly this change") {
+		len(p.Notes) != 0 {
 		t.Fatalf("WEB-30: plan = %+v", p)
 	}
 	made := ask("", http.StatusAccepted).Commits
