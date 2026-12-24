@@ -1171,6 +1171,7 @@ function planBlock(p) {
         ),
       ),
     ),
+    p.accepts && h("div", { class: "plan-note good" }, p.accepts),
     ...p.notes.map((n) => h("div", { class: "plan-note" }, n)),
     h("div", { class: "subject" }, p.subject, p.author && h("span", { class: "muted" }, ` — ${p.author}`)),
     ...p.files.map((f) =>

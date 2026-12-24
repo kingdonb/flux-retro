@@ -1007,6 +1007,16 @@ dashboard merged
 and GitHub showed it as merged two seconds later. Not seen yet: the same on
 another Git host, and the trail of a change on a cluster that runs Flagger.
 
+## 0.3.4
+
+A patch with one fix. In the dialog, the note that a release merges a
+proposal ([#70](https://github.com/kingdonb/flux-retro/pull/70)) had the
+colour of a warning. It is now green, and the yellow notes are again only for
+what a change leaves undone (UI-35). In the API a plan says it in `accepts`
+and no longer in `notes` too (WEB-30).
+
+**How it was checked.** `make check`, then the end-to-end run on the tag.
+
 ## 0.4.0
 
 **From `flux bootstrap` to the Flux Operator.** Part C of 0.1.0 starts from a

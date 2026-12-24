@@ -416,6 +416,7 @@ ul.notices li pre { margin-top: 0.5rem; }
 .unpin .caveat { background: var(--warn-bg); color: var(--warn-ink); padding: 0.4rem 0.6rem; border-radius: 3px; }
 .way .hint, .unpin .hint { color: var(--muted); font-size: 0.85rem; }
 .plan .plan-note { background: var(--warn-bg); color: var(--warn-ink); padding: 0.4rem 0.6rem; border-radius: 3px; margin: 0 0 0.8rem; }
+.plan .plan-note.good { background: var(--good-bg); color: var(--good-ink); }
 
 .container { border: 1px solid var(--line); border-radius: 3px; margin-bottom: 0.9rem; }
 .container-head { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); }
